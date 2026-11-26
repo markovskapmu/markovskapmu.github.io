@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Кабінет майстра</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&family=Tenor+Sans&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="demo-bar" id="demo-bar" hidden>Демо-режим: дані лише у вашому браузері. Пароль: <b>demo</b> · <a href="#" id="reset-demo"><b>скинути демо-дані</b></a></div>
+<header class="top scrolled">
+  <div class="wrap">
+    <a class="logo" href="index.html"><img src="img/logo.png" alt="MARKOVSKY" width="729" height="143"><small>кабінет майстра</small></a>
+    <button class="btn ghost" id="logout" hidden type="button">Вийти</button>
+  </div>
+</header>
+
+<main class="adm">
+  <div class="wrap">
+    <section id="login" class="card" style="max-width:420px;margin:40px auto;padding:28px">
+      <h1>Кабінет майстра</h1>
+      <p class="lead">Тут ви відкриваєте вільні вікна і бачите записи клієнтів.</p>
+      <form id="login-form" class="adm-grid">
+        <label class="f">Пароль<input type="password" name="pw" autocomplete="current-password" required></label>
+        <p class="err" id="login-err" hidden></p>
+        <button class="btn" type="submit">Увійти</button>
+      </form>
+    </section>
+
+    <div id="app" hidden>
+      <h1>Мій <em>розклад</em></h1>
+      <p class="lead">Додайте робочі вікна — клієнти побачать лише ті години, коли процедура повністю вміщується у вікно.</p>
+      <div class="adm-grid">
+        <div class="card">
+          <h2>Відкрити вікно</h2>
+          <form id="win-form" class="row">
+            <label class="f">Дата<input type="date" name="date" required></label>
+            <label class="f">З<select name="start"></select></label>
+            <label class="f">До<select name="end"></select></label>
+            <label class="f">Повторити<select name="repeat">
+              <option value="1">лише цей день</option>
+              <option value="2">2 тижні поспіль</option>
+              <option value="4">4 тижні поспіль</option>
+              <option value="8">8 тижнів поспіль</option>
+            </select></label>
+            <button class="btn" type="submit">Додати</button>
+          </form>
+          <p class="hint">Наприклад: 10:00–18:00. Можна додати кілька вікон на день (10:00–13:00 і 15:00–19:00). Між клієнтами автоматично лишається <span id="buf"></span> хв перерви. Вікна також можна додавати подіями в Google Календарі «Вікна для запису» — вони зʼявляться тут із позначкою «з календаря» (змінювати їх — у календарі).</p>
+        </div>
+
+        <div class="card">
+          <h2>Записати клієнта вручну</h2>
+          <form id="man-form" class="row">
+            <label class="f">Дата<input type="date" name="date" required></label>
+            <label class="f">Час<select name="start"></select></label>
+            <label class="f" style="flex-basis:220px">Процедура<select name="svc"></select></label>
+            <label class="f">Імʼя<input name="name" required maxlength="60"></label>
+            <label class="f">Телефон<input name="phone" type="tel" maxlength="20"></label>
+            <button class="btn" type="submit">Записати</button>
+          </form>
+          <p class="hint">Для тих, хто записався телефоном чи в директ, — щоб цей час зник із сайту.</p>
+        </div>
+
+        <div class="card">
+          <h2>Найближчі дні</h2>
+          <div id="days"><div class="skeleton"></div></div>
+        </div>
+
+        <div class="card" id="photos-card">
+          <h2>Фото на сайті</h2>
+          <div class="ph-hero">
+            <div class="ph-hero-img" id="hero-prev"></div>
+            <div class="ph-hero-side">
+              <h3>Перший екран</h3>
+              <p class="hint">Ваше вертикальне фото. Поки його немає, на сайті стоїть логотип.</p>
+              <div class="row">
+                <label class="btn ghost file-btn">Обрати фото<input type="file" accept="image/*" id="hero-file"></label>
+                <button class="link-btn" type="button" id="hero-del" hidden>прибрати фото</button>
+              </div>
+            </div>
+          </div>
+          <h3 class="ph-h">Мої роботи</h3>
+          <div class="row">
+            <label class="f" style="flex-basis:220px">Підпис (необовʼязково)<input id="works-caption" maxlength="80" placeholder="Пудрові брови, загоєні"></label>
+            <label class="btn file-btn">+ Додати фото<input type="file" accept="image/*" multiple id="works-file"></label>
+          </div>
+          <p class="hint">Можна обрати кілька фото одразу. Великі фото сайт зменшить сам. На сайті роботи йдуть у тому порядку, що й тут: стрілками можна міняти місцями.</p>
+          <div class="ph-grid" id="ph-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/slots.js"></script>
+<script src="assets/api.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>
