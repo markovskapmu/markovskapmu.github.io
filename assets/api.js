@@ -97,6 +97,8 @@ window.Api = (function () {
       if (!save()) { db.photos = JSON.parse(before); return { ok: false, error: 'У демо-режимі памʼять браузера заповнена — видаліть кілька фото. На справжньому сайті фото зберігаються на Google Диску.' }; }
     } else if (action === 'deletePhoto') {
       db.photos = db.photos.filter(x => x.id !== payload.id); save();
+    } else if (action === 'captionPhoto') {
+      const ph = db.photos.find(x => x.id === payload.id); if (ph) { ph.caption = String(payload.caption || '').slice(0, 80); save(); }
     } else if (action === 'movePhoto') {
       const list = publicPhotos(db.photos).filter(x => x.place === 'works');
       const i = list.findIndex(x => x.id === payload.id), j = i + (payload.dir < 0 ? -1 : 1);

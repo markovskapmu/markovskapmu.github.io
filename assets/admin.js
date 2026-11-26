@@ -184,15 +184,35 @@
     $('#hero-del').hidden = !hero;
     const works = data.photos.filter(p => p.place === 'works');
     $('#ph-grid').innerHTML = works.length ? works.map((p, i) =>
-      '<div class="ph-item"><img src="' + esc(p.url) + '" alt="" loading="lazy">' +
-      (p.caption ? '<span class="ph-cap">' + esc(p.caption) + '</span>' : '') +
+      '<div class="ph-item"><div class="ph-img"><img src="' + esc(p.url) + '" alt="" loading="lazy">' +
       '<div class="ph-tools">' +
         '<button type="button" class="x ph-btn" data-move="-1" data-id="' + esc(p.id) + '" title="Раніше"' + (i === 0 ? ' disabled' : '') + '>←</button>' +
         '<button type="button" class="x ph-btn" data-move="1" data-id="' + esc(p.id) + '" title="Пізніше"' + (i === works.length - 1 ? ' disabled' : '') + '>→</button>' +
         '<button type="button" class="x" data-delph="' + esc(p.id) + '" title="Видалити">✕</button>' +
-      '</div></div>').join('')
+      '</div></div>' +
+      '<input class="ph-capin" list="proc-list" maxlength="80" placeholder="Яка процедура?" value="' + esc(p.caption || '') + '" data-capid="' + esc(p.id) + '" data-old="' + esc(p.caption || '') + '" aria-label="Підпис до фото">' +
+      '</div>').join('')
       : '<p class="bk-msg">Ще немає фото робіт. На сайті поки стоять сірі заглушки.</p>';
   }
+
+  // Підказки для підписів: назви процедур із прайсу + «загоєні»
+  (function () {
+    const names = [...new Set(C.services.map(s => s.name.replace(/ — (первинна|корекція)$/, '')))];
+    const opts = names.flatMap(n => [n, n + ', загоєні']);
+    const dl = document.createElement('datalist'); dl.id = 'proc-list';
+    dl.innerHTML = opts.map(o => '<option value="' + esc(o) + '">').join('');
+    document.body.appendChild(dl);
+  })();
+  // Збереження підпису: при виході з поля або Enter
+  async function saveCaption(inp) {
+    const v = inp.value.trim();
+    if (v === inp.dataset.old) return;
+    inp.dataset.old = v; inp.classList.add('saving');
+    const r = await call('captionPhoto', { id: inp.dataset.capid, caption: v });
+    toast(r.ok ? 'Підпис збережено' : (r.error === 'Невідома дія' ? 'Спершу оновіть код в Apps Script (див. інструкцію)' : r.error || 'Не вдалося зберегти'));
+  }
+  $('#ph-grid').addEventListener('change', (e) => { const i = e.target.closest('[data-capid]'); if (i) saveCaption(i); });
+  $('#ph-grid').addEventListener('keydown', (e) => { const i = e.target.closest('[data-capid]'); if (i && e.key === 'Enter') { e.preventDefault(); i.blur(); } });
 
   $('#ph-grid').addEventListener('click', async (e) => {
     const mv = e.target.closest('[data-move]'), del = e.target.closest('[data-delph]');
