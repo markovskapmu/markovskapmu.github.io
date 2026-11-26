@@ -143,7 +143,7 @@
     if (phone.replace(/\D/g, '').length < 9) return showErr('Перевірте номер телефону.');
     if (f.contact.value.trim().length < 2) return showErr('Вкажіть, будь ласка, Instagram або Telegram.');
     const btn = $('#submit'); btn.disabled = true; btn.textContent = 'Записую…';
-    const payload = { serviceId: st.svc.id, service: st.svc.name, duration: st.svc.duration, date: st.date, start: S.toHM(st.start), name, phone, contact: f.contact.value.trim(), comment: f.comment.value.trim() };
+    const payload = { serviceId: st.svc.id, service: st.svc.name + (st.svc.price ? ' · ' + st.svc.price + ' грн' : ''), duration: st.svc.duration, date: st.date, start: S.toHM(st.start), name, phone, contact: f.contact.value.trim(), comment: f.comment.value.trim() };
     let r;
     try { r = await A.book(payload); } catch (ex) { r = { ok: false, error: 'Немає звʼязку із сервером. Спробуйте ще раз.' }; }
     btn.disabled = false; btn.textContent = 'Підтвердити запис';
