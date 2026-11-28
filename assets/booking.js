@@ -49,22 +49,54 @@
   }));
 
   // ---------- Запис ----------
-  const st = { svc: null, date: null, start: null, avail: null, loading: true, loadErr: null };
+  const st = { sel: [], svc: null, date: null, start: null, avail: null, loading: true, loadErr: null };
+  const MAX_VISIT = 480; // хв — найдовший візит, який приймає сервер
+
+  // Коротка назва процедури: «Пудрова техніка» або «Пудрова техніка (корекція)»
+  const shortName = (s) => s.name.replace(/ — первинна$/, '').replace(/ — корекція$/, ' (корекція)');
+  // Зона перманенту: в одній зоні — лише одна процедура (техніка, корекція чи поновлення)
+  const zoneOf = (id) => /^(brows-(powder|combo|hair)|refresh-(powder|combo|hair))/.test(id) ? 'pmu-brows'
+    : /^(lips|refresh-lips)/.test(id) ? 'pmu-lips' : /^lashline/.test(id) ? 'pmu-lash' : id.replace(/-fix$/, '');
+  // Обрані процедури → один «візит»: сумарні час і вартість
+  function combine(ids) {
+    const list = ids.map(id => C.services.find(s => s.id === id)).filter(Boolean);
+    if (!list.length) return null;
+    if (list.length === 1) return Object.assign({ list }, list[0]);
+    const duration = list.reduce((a, s) => a + s.duration, 0), price = list.reduce((a, s) => a + s.price, 0);
+    return { id: list.map(s => s.id).join('+'), name: list.map(shortName).join(' + '), duration, price, list };
+  }
 
   function svcChips() {
     $('#svc-chips').innerHTML = cats.map(cat => '<div class="svc-cat">' + esc(cat) + '</div>' +
       C.services.filter(s => s.cat === cat).map(s =>
-        '<button type="button" class="chip" data-id="' + esc(s.id) + '" aria-pressed="' + (st.svc && st.svc.id === s.id) + '">' +
+        '<button type="button" class="chip" data-id="' + esc(s.id) + '" aria-pressed="' + st.sel.includes(s.id) + '">' +
         esc(s.name) + '<small>' + (s.durText || fmtDur(s.duration)) + ' · ' + fmtPrice(s.price) + '</small></button>').join('')).join('');
+    const tot = $('#svc-total');
+    const sum = st.svc && st.sel.length > 1 ? 'Обрано процедур: <b>' + st.sel.length + '</b> · разом ≈ <b>' + fmtDur(st.svc.duration) + '</b> · <b>' + fmtPrice(st.svc.price) + '</b>' : '';
+    const note = st.note ? '<span class="err">' + esc(st.note) + '</span>' : '';
+    tot.hidden = !(sum || note);
+    tot.innerHTML = [sum, note].filter(Boolean).join('<br>');
   }
-  $('#svc-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) selectService(b.dataset.id); });
+  // Клік по процедурі: додає її до візиту або прибирає
+  $('#svc-chips').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-id]'); if (!b) return;
+    const id = b.dataset.id;
+    let sel = st.sel.includes(id) ? st.sel.filter(x => x !== id)
+      : st.sel.filter(x => zoneOf(x) !== zoneOf(id)).concat(id); // у зоні — одна процедура, нова замінює попередню
+    const c = combine(sel);
+    if (c && c.duration > MAX_VISIT) { st.note = 'Разом виходить понад 8 годин — оберіть менше процедур або напишіть майстру.'; svcChips(); return; }
+    st.note = '';
+    setServices(sel, sel.length === 1 && !st.sel.length);
+  });
 
-  function selectService(id) {
-    st.svc = C.services.find(s => s.id === id) || null;
+  function setServices(ids, scroll) {
+    st.sel = ids; st.svc = combine(ids);
     st.date = null; st.start = null;
     svcChips(); renderDates(); renderTimes(); renderForm();
-    if (st.svc) setTimeout(() => $('#st-date').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+    if (st.svc && scroll) setTimeout(() => $('#st-date').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
   }
+  // З прайсу («записатися»): починаємо візит із цієї процедури
+  function selectService(id) { setServices(C.services.some(s => s.id === id) ? [id] : [], true); }
 
   function slotOpts() {
     return { windows: st.avail.windows, bookings: st.avail.bookings, duration: st.svc.duration, step: R.step, buffer: R.buffer, minNoticeMin: R.minNoticeMin, horizonDays: R.horizonDays };
@@ -143,7 +175,11 @@
     if (phone.replace(/\D/g, '').length < 9) return showErr('Перевірте номер телефону.');
     if (f.contact.value.trim().length < 2) return showErr('Вкажіть, будь ласка, Instagram або Telegram.');
     const btn = $('#submit'); btn.disabled = true; btn.textContent = 'Записую…';
-    const payload = { serviceId: st.svc.id, service: st.svc.name + (st.svc.price ? ' · ' + st.svc.price + ' грн' : ''), duration: st.svc.duration, date: st.date, start: S.toHM(st.start), name, phone, contact: f.contact.value.trim(), comment: f.comment.value.trim() };
+    const multi = st.svc.list.length > 1;
+    const svcTitle = (multi ? st.svc.name : shortName(st.svc)) + (st.svc.price ? ' · ' + st.svc.price + ' грн' : '');
+    const detail = multi ? 'Процедури: ' + st.svc.list.map(s => shortName(s) + ' — ' + (s.price ? s.price + ' грн' : 'безкоштовно')).join('; ') + '. Разом: ' + st.svc.price + ' грн.' : '';
+    const userComment = f.comment.value.trim();
+    const payload = { serviceId: st.svc.id, service: svcTitle, duration: st.svc.duration, date: st.date, start: S.toHM(st.start), name, phone, contact: f.contact.value.trim(), comment: [detail, userComment].filter(Boolean).join(' ') };
     let r;
     try { r = await A.book(payload); } catch (ex) { r = { ok: false, error: 'Немає звʼязку із сервером. Спробуйте ще раз.' }; }
     btn.disabled = false; btn.textContent = 'Підтвердити запис';
@@ -178,7 +214,7 @@
   $('#again').addEventListener('click', () => {
     ['#st-svc', '#st-date', '#st-time', '#st-form'].forEach(s => $(s).hidden = false);
     $('#done').hidden = true; $('#st-form').reset();
-    st.svc = null; st.date = null; st.start = null;
+    st.sel = []; st.svc = null; st.date = null; st.start = null;
     svcChips(); renderDates(); renderTimes(); renderForm();
     loadAvailability();
   });
